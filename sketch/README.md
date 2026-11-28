@@ -30,7 +30,8 @@ with C3 = 60, start and duration in beats from the start of the section, velocit
 A section is a clip per track. Swing is a playback setting, not in the notes.
 
 Instruments: `drums` (kick 36, rim 37, snare 38, clap 39, hat 42, tom 45, open hat 46,
-shaker 70), `bass`, `keys`, `pad`, `lead`, `pluck`, `fx` (riser 60, fall 62, impact 64,
+shaker 70), `bass`, `keys`, `pad`, `lead`, `pluck`, `tape` (a detuned, drifting
+vintage polysynth with chorus: lead, pad and keys), `fx` (riser 60, fall 62, impact 64,
 noise hit 65; a riser or fall lasts as long as its note). Each preset shows its settings
 in real units under the note grid, as the starting brief for sound design in Live.
 

@@ -274,7 +274,7 @@ input[type="range"]::-moz-range-thumb { width: 16px; height: 26px; background: v
 
   <header class="top">
     <span class="brand">Sketch Kit</span>
-    <span class="tag">kit 1</span>
+    <span class="tag">kit 1.1</span>
     <input id="title" type="text" maxlength="60" aria-label="Sketch title" autocomplete="off">
     <span id="save" role="status">Saved on this device only</span>
     <div class="reels" aria-hidden="true">
@@ -500,6 +500,20 @@ const INSTRUMENTS = {
         sheet: 'Saw plus square, low-pass falling from 8 times the note to just above it in about 180 ms. Level decays in about 800 ms.' },
       muted: { label: 'Muted', dec: 0.08, bright: 4, v: 0.2,
         sheet: 'Saw plus square, low-pass falling from 4 times the note. Level decays in about 250 ms.' }
+    }
+  },
+  tape: {
+    name: 'Tape synth', lo: 43, hi: 84, def: { preset: 'lead', reverb: -10, delay: -16 },
+    presets: {
+      lead: { label: 'Documentary lead', a: 'sawtooth', b: 'square', mixB: 0.45, det: 9, off: 7, drift: 6, vib: 5,
+        cut: 1500, fenv: 900, fdec: 0.35, q: 2.2, atk: 0.035, sus: 0.8, dec: 0.4, rel: 0.16, v: 0.11,
+        sheet: 'Saw and square 9 cents apart. Each note lands up to 7 cents off and drifts another 6 cents at 0.3 to 0.9 Hz. Low-pass 1.5 kHz, resonance 2.2, opening 900 Hz on the attack. Vibrato 4.8 Hz, 5 cents, from 250 ms. Attack 35 ms, release 500 ms. Chorus: two 11 ms delays swept 2 ms at 0.45 and 0.62 Hz, left and right.' },
+      pad: { label: 'Broadcast pad', a: 'sawtooth', b: 'sawtooth', mixB: 1, det: 14, off: 9, drift: 8, vib: 0,
+        cut: 1000, fenv: 500, fdec: 1.2, q: 1.2, atk: 0.45, sus: 0.9, dec: 1, rel: 0.4, v: 0.055,
+        sheet: 'Two saws 14 cents apart. Each note lands up to 9 cents off and drifts another 8 cents at 0.3 to 0.9 Hz. Low-pass 1.0 kHz, resonance 1.2. Attack 450 ms, release about 1.2 s. Chorus: two 11 ms delays swept 2 ms at 0.45 and 0.62 Hz, left and right.' },
+      keys: { label: 'Science film keys', a: 'triangle', b: 'square', mixB: 0.22, det: 6, off: 8, drift: 5, vib: 0,
+        cut: 800, fenv: 2200, fdec: 0.22, q: 1.5, atk: 0.006, sus: 0.3, dec: 0.5, rel: 0.12, v: 0.09,
+        sheet: 'Triangle with a quiet square 6 cents off. Each note lands up to 8 cents off and drifts another 5 cents. Low-pass falling from 3.0 kHz to 800 Hz in about 600 ms, level falls to a third while held. Attack 6 ms, release 350 ms. Chorus: two 11 ms delays swept 2 ms at 0.45 and 0.62 Hz, left and right.' }
     }
   },
   fx: {
@@ -732,6 +746,17 @@ function buildEngine(ctx, seed) {
     if (track.instrument === 'keys' && ctx.createStereoPanner) {
       const pan = ctx.createStereoPanner(); lfo(4.2, 0.3, pan.pan); lvl.connect(pan); out = pan;
     }
+    if (track.instrument === 'tape') {
+      const sum = gain(1); lvl.connect(sum);
+      [[0.45, -0.7], [0.62, 0.7]].forEach(c => {
+        const d = ctx.createDelay(0.05), w = gain(0.6); d.delayTime.value = 0.011;
+        lfo(c[0], 0.002, d.delayTime);
+        lvl.connect(d); d.connect(w);
+        if (ctx.createStereoPanner) { const pn = ctx.createStereoPanner(); pn.pan.value = c[1]; w.connect(pn); pn.connect(sum); }
+        else w.connect(sum);
+      });
+      out = sum;
+    }
     out.connect(mute);
     mute.connect(track.instrument === 'drums' ? mix : pump);
     mute.connect(rev); rev.connect(revIn);
@@ -926,6 +951,32 @@ function buildEngine(ctx, seed) {
     const end = t + Math.max(dur, 0.03) + 0.3;
     o1.start(t); o2.start(t); o1.stop(end); o2.stop(end);
   }
+  // An old polysynth on worn tape: no two notes are tuned alike and none holds still.
+  function tapeNote(b, t, dur, pitch, vel, P) {
+    const f = mtof(pitch), peak = P.v * Math.pow(vel / 127, 1.2);
+    const off = (rand() * 2 - 1) * P.off;
+    const oa = osc(P.a, f), ob = osc(P.b, f), gb = gain(P.mixB);
+    oa.detune.value = off - P.det / 2; ob.detune.value = off + P.det / 2;
+    const dr = osc('sine', 0.3 + rand() * 0.6), dg = gain(P.drift * (rand() < 0.5 ? -1 : 1));
+    dr.connect(dg); dg.connect(oa.detune); dg.connect(ob.detune);
+    const lp = biquad('lowpass', P.cut, P.q), env = gain(0);
+    lp.frequency.setValueAtTime(P.cut + P.fenv, t);
+    lp.frequency.setTargetAtTime(P.cut, t + P.atk, P.fdec);
+    oa.connect(lp); ob.connect(gb); gb.connect(lp); lp.connect(env); env.connect(b.in);
+    const hold = Math.max(dur, P.atk);
+    env.gain.setValueAtTime(0, t);
+    env.gain.linearRampToValueAtTime(peak, t + P.atk);
+    env.gain.setTargetAtTime(peak * P.sus, t + P.atk, P.dec);
+    env.gain.setTargetAtTime(0, t + hold, P.rel);
+    const end = t + hold + P.rel * 6, all = [oa, ob, dr];
+    if (P.vib) {
+      const vb = osc('sine', 4.8), vg = gain(0);
+      vg.gain.setValueAtTime(0, t);
+      vg.gain.setTargetAtTime(P.vib, t + 0.25, 0.2);
+      vb.connect(vg); vg.connect(oa.detune); vg.connect(ob.detune); all.push(vb);
+    }
+    all.forEach(o => { o.start(t); o.stop(end); });
+  }
   function fxNote(b, t, dur, pitch, vel) {
     const v = Math.pow(vel / 127, 1.2);
     if (pitch === 60 || pitch === 62) {
@@ -976,6 +1027,7 @@ function buildEngine(ctx, seed) {
       case 'pad': padNote(b, t, durSec, pitch, vel, P); break;
       case 'lead': leadNote(b, t, durSec, pitch, vel, P); break;
       case 'pluck': pluckNote(b, t, durSec, pitch, vel, P); break;
+      case 'tape': tapeNote(b, t, durSec, pitch, vel, P); break;
       case 'fx': fxNote(b, t, durSec, pitch, vel); break;
     }
   };
@@ -1006,7 +1058,7 @@ function scheduleSlice(E, s, sec, beat, t0, spb, jit) {
   s.tracks.forEach(tr => {
     const notes = sec.notes[tr.id];
     if (!notes || !notes.length) return;
-    const roll = tr.instrument === 'keys' || tr.instrument === 'pluck';
+    const roll = tr.instrument === 'keys' || tr.instrument === 'pluck' || (tr.instrument === 'tape' && tr.preset === 'keys');
     let last = -1, rank = 0;
     for (let i = 0; i < notes.length; i++) {
       const n = notes[i];
@@ -1759,7 +1811,7 @@ function bindSongControls() {
   $('key-root').addEventListener('change', () => { pushUndo(); song.key.root = +$('key-root').value; commit('structure'); });
   $('key-scale').addEventListener('change', () => { pushUndo(); song.key.scale = $('key-scale').value; commit('structure'); });
   Object.keys(INSTRUMENTS).forEach(k => $('add-inst').append(el('option', { value: k, text: INSTRUMENTS[k].name })));
-  $('add-inst').value = 'pluck';
+  $('add-inst').value = 'tape';
   $('title').addEventListener('change', () => {
     const v = $('title').value.trim().slice(0, 60) || 'Untitled sketch';
     if (v === song.title) { $('title').value = v; return; }
