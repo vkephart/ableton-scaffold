@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """
-Take a Sketch Kit song home to Ableton.
+Move notes between a Sketch Kit song and Ableton's part files, both ways.
 
   python3 sketch/sketch.py info  <song.json>
   python3 sketch/sketch.py parts <song.json> <out-dir>
   python3 sketch/sketch.py midi  <song.json> <out-dir> [--bake-swing]
   python3 sketch/sketch.py wire  <song.json>
+  python3 sketch/sketch.py section <song.json> --name NAME [options] [Track=part.md ...]
 
 <song.json> is the sketch as the page's Song data box gives it, or as it is stored in
 the page's cloud document. Notes may be rows ([[pitch, start, duration, velocity], ...])
@@ -20,6 +21,20 @@ or flat ([pitch, start, duration, velocity, pitch, ...]); both are read.
   midi    standard MIDI files of the whole song order: one file per track, plus one
           multi-track file. Drag them into the Arrangement.
   wire    the flat form, for writing into the page's cloud document.
+  section the way in: make or update one section from part files, so an idea can be
+          heard next to a song's real parts. Creates <song.json> if it is missing
+          (give --tempo). Each Track=part.md replaces that track's notes in the
+          section; a track the sketch does not have yet is written
+          Track:instrument=part.md (drums, bass, keys, pad, lead, pluck, tape, fx).
+            --bars N       length of a new section
+            --copy NAME    start a new section as a copy of an existing one
+            --from-bar B   take the window starting at song bar B (1-based) from each
+                           part file, using the file's clip_start_beats; without it
+                           each file is read from its own start
+            --drum-map     "40=38,41=36": source pitch to kit pitch, for drum parts
+                           written for another drum instrument's keymap
+            --append       also add the section to the end of the song order
+          It prints what it kept and what it dropped, and why. Read that.
 
 Pitch is MIDI number throughout, C3 = 60. Swing is a playback setting in the sketch,
 not in the notes: files are written on the straight grid unless --bake-swing is given.
@@ -246,6 +261,150 @@ def cmd_wire(song, args):
     sys.stdout.write("\n")
 
 
+# ---------------------------------------------------------------- section
+
+KIT = {36: "kick", 37: "rim", 38: "snare", 39: "clap", 42: "hat", 45: "tom", 46: "open hat", 70: "shaker"}
+INSTRUMENTS = ("drums", "bass", "keys", "pad", "lead", "pluck", "tape", "fx")
+
+
+def read_part(path):
+    """A /push or /pull part file: optional front matter, then the note table."""
+    with open(path) as f:
+        text = f.read()
+    head = {}
+    m = re.match(r"^---\n(.*?)\n---\n", text, re.DOTALL)
+    if m:
+        for line in m.group(1).splitlines():
+            if ":" in line:
+                k, v = line.split(":", 1)
+                head[k.strip()] = v.split("#")[0].strip().strip('"')
+        text = text[m.end():]
+    notes, muted = [], 0
+    for line in text.splitlines():
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if len(cells) < 4:
+            continue
+        try:
+            p, s, d, v = int(float(cells[0])), float(cells[1]), float(cells[2]), int(float(cells[3]))
+        except ValueError:
+            continue                      # header or rule row
+        if len(cells) > 4 and cells[4] not in ("", "0", "0.0", "false", "False"):
+            muted += 1
+            continue
+        notes.append([p, s, d, v])
+    return head, notes, muted
+
+
+def save(path, song):
+    text = json.dumps(song, indent=1)
+    # one note per line: fold each row of four numbers back onto a single line
+    text = re.sub(r"\[\s*(-?[\d.e+-]+),\s*(-?[\d.e+-]+),\s*(-?[\d.e+-]+),\s*(-?[\d.e+-]+)\s*\]", r"[\1, \2, \3, \4]", text)
+    with open(path, "w") as f:
+        f.write(text + "\n")
+
+
+def fresh_id(prefix, items):
+    n = 1
+    while any(x["id"] == f"{prefix}{n}" for x in items):
+        n += 1
+    return f"{prefix}{n}"
+
+
+def cmd_section(args):
+    import time
+    if os.path.exists(args.song):
+        song = load(args.song)
+    else:
+        if not args.tempo:
+            sys.exit(f"{args.song} does not exist yet: give --tempo to create it")
+        song = {"format": "sketch-kit/1", "title": args.title or "Untitled sketch", "tempo": args.tempo,
+                "swing": 50, "beats_per_bar": args.beats_per_bar or 4, "key": {"root": 0, "scale": "major"},
+                "tracks": [], "sections": [], "arrangement": []}
+        print(f"new sketch: {song['tempo']} BPM, {song['beats_per_bar']} beats per bar")
+    bpb = song["beats_per_bar"]
+    drum_map = {}
+    for pair in filter(None, (args.drum_map or "").split(",")):
+        a, b = pair.split("=")
+        drum_map[int(a)] = int(b)
+
+    sec = next((s for s in song["sections"] if s["name"].lower() == args.name.lower()), None)
+    if sec is None:
+        if args.copy:
+            src = next((s for s in song["sections"] if s["name"].lower() == args.copy.lower()), None)
+            if src is None:
+                sys.exit(f"no section named {args.copy!r} to copy")
+            sec = json.loads(json.dumps(src))
+            if args.bars:
+                sec["bars"] = args.bars
+        elif args.bars:
+            sec = {"bars": args.bars, "notes": {}}
+        else:
+            sys.exit("a new section needs --bars or --copy")
+        sec["id"], sec["name"] = fresh_id("s", song["sections"]), args.name
+        song["sections"].append(sec)
+        print(f"new section {sec['name']!r}, {sec['bars']} bars" + (f", copied from {args.copy!r}" if args.copy else ""))
+    else:
+        if args.bars:
+            sec["bars"] = args.bars
+        print(f"updating section {sec['name']!r}, {sec['bars']} bars")
+    length = sec["bars"] * bpb
+
+    replaced = set()
+    for spec in args.parts:
+        if "=" not in spec:
+            sys.exit(f"{spec!r}: write Track=part.md or Track:instrument=part.md")
+        left, path = spec.split("=", 1)
+        name, _, inst = left.partition(":")
+        inst, _, preset = inst.partition("/")
+        track = next((t for t in song["tracks"] if t["name"].lower() == name.lower()), None)
+        if track is None:
+            if inst not in INSTRUMENTS:
+                sys.exit(f"the sketch has no track {name!r}: write {name}:instrument=..., one of {', '.join(INSTRUMENTS)}")
+            track = {"id": fresh_id("t", song["tracks"]), "name": name[:16], "instrument": inst}
+            if preset:
+                track["preset"] = preset
+            song["tracks"].append(track)
+            print(f"  new track {track['name']!r} ({inst})")
+        head, notes, muted = read_part(path)
+        clip_start = float(head.get("clip_start_beats", 0) or 0)
+        window = (args.from_bar - 1) * bpb - clip_start if args.from_bar else 0.0
+        kept, outside, unmapped = [], 0, {}
+        for p, s, d, v in notes:
+            s -= window
+            if s < -1e-6 or s >= length - 1e-6:
+                outside += 1
+                continue
+            if track["instrument"] == "drums":
+                p = drum_map.get(p, p)
+                if p not in KIT:
+                    unmapped[p] = unmapped.get(p, 0) + 1
+                    continue
+            kept.append([p, round(max(s, 0.0), 4), round(d, 4), max(1, min(127, v))])
+        if track["id"] not in replaced:
+            sec["notes"][track["id"]] = []
+            replaced.add(track["id"])
+        sec["notes"][track["id"]] = sorted(sec["notes"][track["id"]] + kept, key=lambda n: (n[1], n[0]))
+        print(f"  {track['name']}: {len(kept)} of {len(notes) + muted} notes from {path}")
+        if head.get("likely_converted") == "true":
+            print("    this file is marked as audio-to-MIDI conversion output: not a performance, do not judge the part by it")
+        if muted:
+            print(f"    {muted} muted notes left out")
+        if outside:
+            print(f"    {outside} outside the window (section is {sec['bars']} bars"
+                  + (f" from song bar {args.from_bar}" if args.from_bar else "") + ")")
+        if unmapped:
+            print("    dropped, no kit voice at these pitches (give --drum-map): "
+                  + ", ".join(f"{p} x{n}" for p, n in sorted(unmapped.items())))
+    for every in song["sections"]:
+        for t in song["tracks"]:
+            every["notes"].setdefault(t["id"], [])
+    if args.append or not song["arrangement"]:
+        song["arrangement"].append(sec["id"])
+    song["rev"] = int(time.time() * 1000)
+    save(args.song, song)
+    print(f"wrote {args.song}, rev {song['rev']}. Kit voices: " + ", ".join(f"{v} {k}" for k, v in KIT.items()))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -258,8 +417,24 @@ def main():
         if name == "midi":
             p.add_argument("--bake-swing", action="store_true")
         p.set_defaults(fn=fn)
+    p = sub.add_parser("section")
+    p.add_argument("song")
+    p.add_argument("--name", required=True)
+    p.add_argument("--bars", type=int)
+    p.add_argument("--copy")
+    p.add_argument("--from-bar", type=int)
+    p.add_argument("--tempo", type=float)
+    p.add_argument("--beats-per-bar", type=int)
+    p.add_argument("--title")
+    p.add_argument("--drum-map")
+    p.add_argument("--append", action="store_true")
+    p.add_argument("parts", nargs="*")
+    p.set_defaults(fn=None)
     args = ap.parse_args()
-    args.fn(load(args.song), args)
+    if args.cmd == "section":
+        cmd_section(args)
+    else:
+        args.fn(load(args.song), args)
 
 
 if __name__ == "__main__":

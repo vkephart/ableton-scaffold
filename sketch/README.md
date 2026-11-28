@@ -1,7 +1,9 @@
 # sketch
 
-Browser instruments for sketching a song away from Ableton: on a phone or tablet, with
-nothing installed. One page synthesizes every sound in the browser's own audio engine,
+Browser instruments for hearing a song section or an idea on any device: a phone, a
+tablet, a laptop, with nothing installed and with or without Ableton open. Two uses:
+starting a song from nothing while away from the desk, and, alongside any existing song,
+playing a proposed part against the real ones before anyone commits to it (`/sketch`). One page synthesizes every sound in the browser's own audio engine,
 holds a song as sections and tracks, and lets notes be tapped into a grid. A sketch goes
 home as part files `/push` reads, or as MIDI files for the Arrangement.
 
@@ -11,7 +13,9 @@ lives in the published page's cloud document and in the song's own repo.
 ## Files
 
 - `index.html` is the whole kit, publishable as it stands: engine, editor and the test loop.
-- `sketch.py` takes a sketch home: `info`, `parts`, `midi`, `wire`. Standard library only.
+- `sketch.py` moves notes both ways: `section` builds a sketch section from part files,
+  `info`, `parts` and `midi` take a sketch home, `wire` makes the stored form. Standard
+  library only.
 - `check.js` drives the page in headless Chromium and renders it offline for measuring.
 
 ## The song
@@ -46,6 +50,19 @@ in real units under the note grid, as the starting brief for sound design in Liv
 3. As text in the page's Song data box, to copy out or paste in by hand when 2 is down.
 
 The cloud document belongs to one published page. A new song gets its own page.
+
+## Bringing a song in
+
+```
+python3 sketch/sketch.py section song.json --tempo 92 --name Verse --bars 8 --from-bar 17 \
+    --drum-map "40=38,41=36" Drums:drums=parts/drums/clip.md Bass:bass=parts/bass/clip.md
+python3 sketch/sketch.py section song.json --name "Verse idea 1" --copy Verse Bass=idea.md
+```
+
+The first line loads eight bars of the song, from bar 17, out of pulled part files. The
+second adds an idea as its own section, a copy of the verse with only the bass replaced,
+so the two can be played against each other. `section` prints what it kept and what it
+dropped: muted notes, notes outside the window, and drum pitches the kit has no voice for.
 
 ## Taking it home
 
