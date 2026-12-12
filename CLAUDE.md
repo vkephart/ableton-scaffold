@@ -252,6 +252,11 @@ an edit becomes the file being edited, and the old name keeps the old state. Rea
 locators out of each `.als` on disk (gzip XML, `Locator` elements) to say which file holds
 which version before recording it.
 
+**A loop in the set can be measured with Live's audio off.** The saved `.als` gives each
+audio clip's file path, warp state, offset and placement; read the file from disk, not a
+capture. Check its tuning too: a commercial loop labelled with the right key can still sit
+several cents off, and its notes can clash with the song's bass on particular beats.
+
 **Review a part against its plan before proposing changes to it.** Lay what the documents
 planned for the part beside what the set holds, section by section, and line it up with
 the parts around it (bass cycle, sung syllables, other layers) from one read of the set.

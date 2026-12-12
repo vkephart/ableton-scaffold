@@ -1,3 +1,4 @@
+import Live
 from typing import Tuple, Any, Callable
 from .handler import AbletonOSCHandler
 
@@ -11,9 +12,10 @@ class ReturnTrackHandler(AbletonOSCHandler):
     skip them entirely, leaving a session's return tracks undocumentable and their
     devices unsettable.
 
-    Everything here is a getter except set/device/parameter/value, which writes one
-    device parameter and replies with the value the device then displays. Nothing
-    here can add, remove or rename a return.
+    The writers are set/device/parameter/value, which writes one device parameter
+    and replies with the value the device then displays; set/name; and
+    /live/browser/load, which puts one browser item on a track or a return.
+    Nothing here can add or remove a return; stock song.py does that.
     """
 
     def __init__(self, manager):
@@ -125,6 +127,49 @@ class ReturnTrackHandler(AbletonOSCHandler):
             param = device.parameters[param_index]
             return (device_index, param_index, param.str_for_value(param.value))
 
+        def return_set_name(return_track, params: Tuple[Any] = ()) -> Tuple:
+            return_track.name = str(params[0])
+            return (return_track.name,)
+
+        def browser_load(params: Tuple[Any] = ()) -> Tuple:
+            #--------------------------------------------------------------------------------
+            # ("track" | "return", index, expected track name, category, name, name, ...)
+            # Walks the browser by display name from a category such as audio_effects or
+            # plugins, then loads the item on the named track. The expected name guards
+            # against a stale index. load_item is asynchronous for third-party plugins:
+            # the reply lists the devices before the load, so read the chain afterwards,
+            # and read it again before any retry or the device goes on twice.
+            #--------------------------------------------------------------------------------
+            kind, index, expected, category = str(params[0]), int(params[1]), str(params[2]), str(params[3])
+            tracks = self.song.return_tracks if kind == "return" else self.song.tracks
+            if index < 0 or index >= len(tracks):
+                return ("error", "index out of range")
+            track = tracks[index]
+            if track.name != expected:
+                return ("error", "index %d is %s" % (index, track.name))
+            browser = Live.Application.get_application().browser
+            item = getattr(browser, category, None)
+            if item is None:
+                return ("error", "no category %s" % category)
+            for name in params[4:]:
+                found = None
+                for child in item.children:
+                    if child.name == str(name):
+                        found = child
+                        break
+                if found is None:
+                    return ("error", "not found: %s" % name)
+                item = found
+            if not item.is_loadable:
+                return ("error", "not loadable: %s" % item.name)
+            before = [d.name for d in track.devices]
+            self.song.view.selected_track = track
+            browser.load_item(item)
+            return ("ok", item.name, track.name, *before)
+
+        self.osc_server.add_handler("/live/return/set/name",
+                                    create_return_callback(return_set_name))
+        self.osc_server.add_handler("/live/browser/load", browser_load)
         self.osc_server.add_handler("/live/return/get/num_returns", return_get_num_returns)
         self.osc_server.add_handler("/live/return/get/names", return_get_names)
         self.osc_server.add_handler("/live/return/get/num_devices",

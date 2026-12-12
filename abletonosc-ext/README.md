@@ -217,12 +217,20 @@ are undocumentable without this.
 | `/live/return/get/device/parameters/min <return> <device>` | raw minimums |
 | `/live/return/get/device/parameters/max <return> <device>` | raw maximums |
 | `/live/return/set/device/parameter/value <return> <device> <param> <raw>` | `(value, display string, "ok" or "refused")` |
+| `/live/return/set/name <return> <name>` | the name |
+| `/live/browser/load <"track" or "return"> <index> <expected track name> <category> <name> ...` | `("ok", item, track, devices before)` or `("error", reason)` |
 
-One writer, `set/device/parameter/value`. It takes a raw Live API value, never UI units,
+`browser/load` walks Live's browser by display name, e.g. `audio_effects`, `Delay & Loop`,
+`Echo` or `plugins`, `AUv2`, `<vendor>`, `<plugin>`, and loads onto a track or a return.
+It covers two things AbletonMCP's `load_browser_item` did not do here: find a third-party
+plugin, and reach a return. The expected name guards against a stale index. Read the
+chain after loading, and again before any retry, or the device can go on twice.
+
+The parameter writer is `set/device/parameter/value`. It takes a raw Live API value, never UI units,
 checks it against the parameter's own min and max, and refuses rather than lets Live clamp
 silently, because a clamped write hides a wrong scale. The reply carries the display string
-so the caller verifies in the same round trip. Nothing in the module can add, remove or
-rename a return. `bridge/device.py` uses all of this when `--track` names a return.
+so the caller verifies in the same round trip. Nothing in the module can add or
+remove a return; stock `/live/song/create_return_track` does that. `bridge/device.py` uses all of this when `--track` names a return.
 
 Count the returns before trusting any prior documentation of them. Return tracks are
 easy to add and rename mid-session, and a stale list of them is the kind of error that
