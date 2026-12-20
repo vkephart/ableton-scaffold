@@ -226,6 +226,11 @@ It covers two things AbletonMCP's `load_browser_item` did not do here: find a th
 plugin, and reach a return. The expected name guards against a stale index. Read the
 chain after loading, and again before any retry, or the device can go on twice.
 
+Vendor folders are spelled as Live's browser shows them, which differs by format: one plugin
+was found under `VST3` with the vendor's full company name, punctuation included, after the
+`AUv2` spelling failed. A sample file under the project's own folder replied ok twice and
+loaded nothing; drag samples by hand.
+
 The parameter writer is `set/device/parameter/value`. It takes a raw Live API value, never UI units,
 checks it against the parameter's own min and max, and refuses rather than lets Live clamp
 silently, because a clamped write hides a wrong scale. The reply carries the display string

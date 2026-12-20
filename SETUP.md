@@ -302,6 +302,65 @@ saved until it is stored on the hardware, and an undo in Live sends the old valu
 (see `bridge/README.md`), so read the editor back and quote the values before anything is
 stored.
 
+### A pedal on MIDI behind a synth's DIN jack
+
+A synth with a USB MIDI port wired to its rear MIDI OUT can carry Live's clock and CCs to a
+MIDI-controlled effect pedal, with no separate interface. Four things went wrong on one rig
+before it held, and each looked like a dead pedal.
+
+- **The pedal's MIDI channel.** Nothing on the wrong channel does anything. Before blaming
+  cables or clock, send the CC that changes a light (bypass is the usual one) and watch the
+  panel. If the pedal has a channel-set message, set the channel once on purpose and write
+  it down; one such pedal kept it through power-off.
+- **The synth's own MIDI routing.** A global setting can send the synth's knob and key
+  messages out the same DIN jack as well as over USB. The pedal then receives them, and a
+  knob whose CC number is one of the pedal's (bypass, in that case) switches the pedal mid-
+  take. Set the synth to keep its own messages on USB only, and write that to its global
+  memory.
+- **Clock sync can drop.** Touching the pedal's rate knob dropped sync, and Live's stop and
+  start did not bring it back; the sync-on CC did. A clip that resends that CC on every beat
+  through the whole song keeps it locked (the pedal ignores it while synced). While synced the
+  rate knob picks a clock division, so a slow pulse after locking is the knob, not the
+  clock: set the division by CC from the same clip and leave the knob alone.
+- **Notes into the pedal.** Some pedals treat note ranges as commands (trigger a step, stop
+  the clock, restart the pattern). A restart note at a section start lines the pattern up;
+  a stray note in the wrong range stops it.
+
+`bin/midi-send.swift` sends raw bytes to one destination by name, for these tests.
+
+### Printing through a hardware loop
+
+- A vocoder sounds only while it gets carrier notes. Give the carrier clip the whole length
+  of the voice, including any hold at the end, or the print stops where the clip does.
+- With solos on, a track whose own output drives the hardware send must be soloed too, or the
+  hardware gets silence. A print track that takes another track's output Post FX does not
+  need a solo.
+- Each path through hardware is late by its own amount. Measure every print against its dry
+  source (waveform match on consonants) and set that Track Delay; one trip out and back was
+  about 25 ms on one rig, two trips about 50.
+- A loose input cable reads as a quiet device, not a missing one. Check the plug before
+  turning up gain.
+
+### Vocal synth plugins (Synthesizer V)
+
+A vocal synth makes a fast sketch voice: write the proposed line as a MIDI file with one lyric
+meta event per note, in the singer's own timing, and let the singer hear it before singing
+it. Notes from one install of Synthesizer V Studio 2 Pro in Live 11:
+
+- The plugin exposes nothing to Live but Device On, so the bridge cannot read or set its
+  voice, notes or settings. Whatever it holds is known only from the user.
+- Live 11 has no ARA, so its transport is separate: the space bar drives whichever window
+  has focus.
+- Import the MIDI with new tracks and without automatic clean-up, which stretches notes into
+  the gaps. The import can land off position; give the first note's bar.beat so it can be
+  dragged.
+- "+" as a lyric continues the previous word onto the next note.
+- Its Duplicate makes linked groups: notes, mode and pitch are shared. Unlink before editing
+  a copy as a separate part.
+- It names MIDI 60 "C4", where Live says C3.
+- Trial installs end. A part kept from one lives only in the plugin until it is printed to
+  audio or exported.
+
 ## Plugins that go quiet after an operating system upgrade
 
 A plugin that cannot load shows in Live as a disabled device, with no error dialog, and the
