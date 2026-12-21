@@ -382,6 +382,17 @@ down.
   lower key is not a mistake. Two captures of the same note differed by about 2 dB in peak
   and half a second in decay, most likely alternating samples: say so when reporting one
   pass, and `No Alts` in the Kit Piece Controls or a print to audio is the cure.
+- SoundGhost Jumble (1.2.4) is an instrument: one loaded WAV, and while a note is held a
+  single playhead jumps to random points in it at a host-synced rate. The note sets pitch
+  by playback speed against the Sample Root, so a note equal to the root plays the file
+  at its own pitch. The WAV is loaded by drag and drop in its window, never by the bridge.
+  Live shows Root, Reverse, Rate, Gate, Attack, Release, Octaves, Cutoff and the like.
+  Delay time and sync, and mod rate and sync, are not exposed. Raw values are not linear:
+  Octaves raw 0 = -2, 0.5 = 0, 1.0 = +4; Attack (the panel's Fade in) raw 0.3 = 5.5 ms,
+  0.41 = 21.2 ms, 1.0 = 1000 ms. Playhead Rate reads back only as a step number ("2.0" of
+  0 to 18), so read the division off the panel. A duplicated Jumble track carries the
+  source's settings and clip state: after someone says they set one up, read it back
+  before calling it done.
 - A note read of several thousand notes gets no reply. Read in windows of about 16 beats.
 - The saved set file answers what the bridge cannot, with nothing touched. An `.als` is
   gzip XML. Copy it out of the project, unzip the copy and parse that. It holds every
