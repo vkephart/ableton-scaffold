@@ -305,7 +305,14 @@ down.
 - Rapid parameter writes over OSC can land out of order. A bisection that ended on the
   right display string left an intermediate value in the device a few seconds later. Let
   it settle, write the final value once more, and read the raw value back.
-- Neither AbletonOSC nor AbletonMCP can write Arrangement automation. The lanes are drawn
+- Arrangement automation can be recorded in, though no call writes a lane directly. With no
+  track armed and Live's Automation Arm on: `start_playing`, set `current_song_time` while it
+  plays, read the position back, `record_mode` 1, stream `/live/device/set/parameter/value` in real time, `record_mode` 0,
+  stop, then read the lane back. Verified 2026-12-21 on one device parameter; a second
+  pass over the same bars replaced the first. A position set before starting can be ignored:
+  `start_playing` may start from the last click in the Arrangement, and `continue_playing`
+  starts from the last stop.
+- Neither AbletonOSC nor AbletonMCP can write an Arrangement lane directly. Otherwise the lanes are drawn
   by hand. Read one back by stepping the stopped playhead and reading the parameter value
   at each stop.
 - A stepped read needs the transport left alone, and the person at the desk does not know

@@ -335,6 +335,9 @@ mistakes. Ask before correcting anything that reads as a deviation.
 track meters, return tracks. Install per SETUP.md; the bridge scripts live in `bridge/`
 and the extra handlers they need are in `abletonosc-ext/`.
 
+- `/live/browser/load` puts an audio effect or plugin on a track or a return by its browser
+  name. Arguments, working paths and the double-load warning are in
+  [`abletonosc-ext/README.md`](abletonosc-ext/README.md).
 - Live 11 embeds CPython 3.7. Run `bridge/check_py37.py` before copying anything into
   Remote Scripts.
 - Adding a new handler class needs a full Ableton restart, not a reload and not a control

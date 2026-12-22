@@ -226,6 +226,10 @@ It covers two things AbletonMCP's `load_browser_item` did not do here: find a th
 plugin, and reach a return. The expected name guards against a stale index. Read the
 chain after loading, and again before any retry, or the device can go on twice.
 
+Native effects sit inside category folders: `audio_effects`, `EQ & Filters`, `EQ Eight` loads
+EQ Eight and `audio_effects`, `Drive & Color`, `Saturator` loads Saturator, while `EQ Eight` directly under `audio_effects` is not found (Live 11.3,
+2026-12-21). A wrong path replies `("error", "not found: <name>")` and loads nothing.
+
 Vendor folders are spelled as Live's browser shows them, which differs by format: one plugin
 was found under `VST3` with the vendor's full company name, punctuation included, after the
 `AUv2` spelling failed. A sample file under the project's own folder replied ok twice and
