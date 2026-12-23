@@ -208,6 +208,10 @@ What it will and will not tell you:
 - A listed pitch can be an overtone of the note meant, or a neighbouring string that was
   brushed. Read the set of partials, not the top line.
 - A stretched clip stops the script: its file does not sit on the grid at the set's tempo.
+- Clip fades and clip gain are not in the file. A fade-in that runs past the pick turns a
+  strike into a swell, and a level or gain worked out from the raw file is then too high for
+  what plays. The extension does not report fades; the saved set does
+  (`Fades/FadeInLength` on each AudioClip, in beats). Read them before advising gain.
 - Timing is good to about 10 ms. An offset of an eighth or a quarter is a played beat, not
   latency.
 

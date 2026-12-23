@@ -118,6 +118,11 @@ the section, the position on screen and the label, and say which neighbouring co
 leave alone. When the manual gives no units or range for it, say that too, and give the
 fallback in controls that do read in real units.
 
+**A move is given as where the clip's edge lands and where the note lands.** A clip often
+starts before its first note, so "put it at 9.1.3" and "the note is at 9.2.3" are two
+positions. Name both, re-read after the move, and take the user's screenshot over an earlier
+read. One clip took three tries when only the distance was argued about.
+
 **A report that something was saved or kept is checked where it can be.** A set said to
 be saved still showed the old time on disk hours later. Read the file's time and say what
 it shows; do not argue and do not assume. Likewise a note, level or label found changed
