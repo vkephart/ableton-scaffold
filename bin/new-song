@@ -55,7 +55,7 @@ songs_dir="$(cd "$songs_dir" 2>/dev/null && pwd)" || {
 target="$songs_dir/$song"
 
 case "$target" in
-    "$SCAFFOLD"/*)
+    "$SCAFFOLD"|"$SCAFFOLD"/*)
         echo "ERROR: refusing to create a track repo inside the scaffold repo." >&2
         echo "  Scaffold: $SCAFFOLD" >&2
         echo "  Target:   $target" >&2
@@ -187,11 +187,19 @@ fi
 
 linked=0
 for kind in agents commands; do
-    rm -rf "$target/.claude/$kind"
     mkdir -p "$target/.claude/$kind"
+    # Only links go. An agent or command written for this song alone is a real file, is not
+    # in git, and stays, also where it has the name of one of the scaffold's.
+    for f in "$target/.claude/$kind"/*.md; do
+        if [ -L "$f" ]; then rm "$f"; fi
+    done
     for f in "$SCAFFOLD/.claude/$kind"/*.md; do
         [ -e "$f" ] || continue
-        ln -sf "$f" "$target/.claude/$kind/$(basename "$f")"
+        if [ -e "$target/.claude/$kind/$(basename "$f")" ]; then
+            echo "  kept this song's own .claude/$kind/$(basename "$f")"
+            continue
+        fi
+        ln -s "$f" "$target/.claude/$kind/$(basename "$f")"
         linked=$((linked + 1))
     done
 done

@@ -279,6 +279,9 @@ After cloning a track repo on another machine, rebuild its symlinks:
 <scaffold>/bin/new-song <song-name> --relink
 ```
 
+The same line gives an older song the commands added since it was made. From then on `/start`
+keeps them up to date.
+
 ---
 
 ### Gear library
