@@ -115,8 +115,9 @@ In a track repo, `/finish` does this.
    `bridge/README.md`, install and rig facts in `SETUP.md`, handler notes in
    `abletonosc-ext/README.md`. Strip the song out of it first: no track names, no lyrics,
    no clip or file names. This repo is public and the song is not.
-4. Commit and push the track repo. If the scaffold or the gear library changed, commit and
-   push it too. Check that local and remote match before calling the session closed:
+4. Commit and push the track repo. If the gear library changed, commit and push
+   it too. If the scaffold changed, show the user the text and get a yes before committing
+   it: this repo is public. Check that local and remote match before calling the session closed:
    `bin/session-repos`, run from the track repo, says so for all three.
 
 A commit that is never pushed is not a backup, and a lesson left in one song's log is not
@@ -334,7 +335,7 @@ mistakes. Ask before correcting anything that reads as a deviation.
 | Command | What it does |
 |---|---|
 | `/start` | Get the latest of the song, the scaffold and the gear library, then say where things stand |
-| `/finish` | Write the log and the gear page, then commit and push every repo that changed |
+| `/finish` | Write the log and the gear page, then commit and push every repo that changed (the scaffold only after a yes) |
 | `/pull` | Sync Ableton arrangement into the song folder (tracks, clips, devices, tempo) |
 | `/push <part-file>` | Write notes from a part file into an Ableton Session clip |
 | `/device <track> <device> <param> [value]` | Read or set a device parameter by name |

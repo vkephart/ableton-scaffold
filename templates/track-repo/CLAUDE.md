@@ -79,7 +79,7 @@ meter mode and swing-vs-resting stated.
 | Command | What it does |
 |---|---|
 | `/start` | Get the latest of this repo, the scaffold and the gear library, then say where things stand |
-| `/finish` | Write the log and `gear.md`, then commit and push every repo that changed |
+| `/finish` | Write the log and `gear.md`, then commit and push every repo that changed (the scaffold only after a yes) |
 | `/pull` | Sync the Ableton arrangement into `parts/` and `chain/` |
 | `/push <part-file>` | Write notes from a part file into an Ableton Session clip |
 | `/device <track> <device> <param> [value]` | Read or set a device parameter by name |
@@ -122,6 +122,7 @@ Then two more steps, every time:
   scaffold, with the song stripped out of it: no track names, no lyrics, no clip or file
   names. The scaffold is public and this repo is not. Its `CLAUDE.md`, "Ending a session",
   says which file takes what.
-- **Commit and push.** This repo, and the scaffold and the gear library if they changed.
+- **Commit and push.** This repo, and the gear library if it changed. The scaffold too, but
+  show the user the text and get a yes before committing it: it is public.
   `.claude/scaffold/bin/session-repos` says whether local and remote match. Check before
   calling the session closed. A commit that is never pushed is not a backup.
