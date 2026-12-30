@@ -1,10 +1,9 @@
-"""Send the Ganzflicker noise-swell sheet to the Moog Sub 37 as MIDI CC (MSB only, channel 1).
+"""Send a noise-swell sheet to the Moog Sub 37 as MIDI CC (MSB only, channel 1).
 Values are 0-127 knob positions. Continuous ones are estimates over unknown curves; see the table.
-Usage: python send_patch.py        (send the sheet)
-       python send_patch.py test   (one 2.5 s test note at velocity 64, meter read, cutoff-closed read)
+Usage: python3 bridge/sub37_send_patch.py        (send the sheet)
+       python3 bridge/sub37_send_patch.py test   (one 2.5 s test note at velocity 64, meter read, cutoff-closed read)
 """
 import time, rtmidi, sys
-sys.path.insert(0, '/Users/vernonkephart/music-studio/Post-Punk-Art-Rock-Ethereal/.claude/scaffold/bridge')
 from osc_client import OscClient
 
 CH = 0  # MIDI channel 1
