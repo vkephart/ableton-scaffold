@@ -7,6 +7,7 @@ Look something up in the user's gear library, or save a chain from this song to 
 ```
 /gear                          # every piece and every setup, by id
 /gear <piece or setup>         # one of them: its quirks, or its settings in order
+/gear plugins <type or maker>  # the plugins the user owns of that kind, favorites first
 /gear genre <genre>            # what the user owns that shaped a genre, and setups used in it
 /gear save <track or part>     # keep a chain from this song as a reusable setup
 ```
@@ -17,6 +18,7 @@ Look something up in the user's gear library, or save a chain from this song to 
 python3 .claude/gear/scripts/atlas.py list
 python3 .claude/gear/scripts/atlas.py show <id, or part of a name>
 python3 .claude/gear/scripts/atlas.py genre <id or name>
+python3 .claude/gear/scripts/atlas.py plugins <type, maker or part of a name>
 ```
 
 `.claude/gear` is a link to the library, made by `bin/new-song`. If it is missing there is
@@ -26,6 +28,8 @@ library", says how to connect one. Carry on without it; do not guess what the us
 ## When to use
 
 - Before suggesting an instrument, a box or a chain: suggest from what is there.
+- Before suggesting a plugin: a favorite first, then another the user owns. Installed is not
+  owned: a maker's installer may put every plugin it sells on the machine, as demos.
 - Before a recording: start from a setup that worked, then change it by ear.
 - When a genre is named in `brief.md` and the question is what to play it on.
 
