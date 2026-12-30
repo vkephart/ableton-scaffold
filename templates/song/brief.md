@@ -16,6 +16,15 @@ tell a deliberate choice from a mistake.>
 
 <Artists, records, specific sounds. Be concrete about what is being borrowed.>
 
+## Genres
+
+<Two or three, as pages of the Lineage Atlas, each with what this song takes from it and
+what it leaves out. They say where the song sits. Nothing under Production rules is derived
+from them, and a part that breaks with its genre is not a mistake. `/gear genre <name>`
+says which of the user's own gear shaped one.>
+
+- [<Genre>](https://vkephart.github.io/lineage-atlas/#/genre/<id>):
+
 ## Production rules
 
 - Tempo: <BPM>

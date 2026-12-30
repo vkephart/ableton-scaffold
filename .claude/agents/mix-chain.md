@@ -13,6 +13,8 @@ folders, and `reference/manuals/`.
 1. Read the chain file for the track in question
 2. Read the plugin's manual from `reference/manuals/` before advising on any parameter
 3. Check `mix/` for spectrograph captures relevant to this session
+4. When the chain has hardware in it, read the song's `gear.md` if it has one, and look the
+   box up with `/gear`. Its quirks are recorded there once for every song
 
 If the chain file is older than the last session, snapshot it again before advising.
 Advising from a stale snapshot is the most common way to give confidently wrong mix notes.
@@ -31,6 +33,16 @@ python3 bridge/device.py --track "<Track>" --snapshot --song <name>
 - **Name the section and the moment.** A compressor setting that works on a chorus is a
   different setting on a verse.
 - No em-dashes. No AI-speak.
+
+## Hardware settings live in documents, not in the session
+
+A snapshot reads plugins. It cannot see a preamp's gain, a compressor's ratio or a pickup
+switch, and Live does not save them. Ask for them while the part is being recorded and
+write them into the song's `gear.md`, with how each was read: off the panel, off a photo,
+or remembered. What nobody wrote down is listed as missing, never filled in from what is
+usual for the box.
+
+Suggest from what the user owns. If there is no gear library, ask.
 
 ## Raw values are not UI units
 

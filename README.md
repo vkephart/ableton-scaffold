@@ -61,6 +61,7 @@ work you have edited.
   ableton-scaffold/     this repo, shareable
   <song-name>/          a track repo, private
   <another-song>/
+  <gear library>/       optional, private: what you own and setups that worked
 ```
 
 Song folders are resolved by every bridge script the same way, first hit wins:
@@ -81,7 +82,7 @@ export ABLETON_SONGS_DIR=~/music-studio
 | `bridge/` | Scripts talking to AbletonOSC and AbletonMCP: pull, push, device parameters |
 | `abletonosc-ext/` | Two AbletonOSC handler modules stock does not ship: arrangement clip notes, return tracks |
 | `.claude/agents/` | orchestrator, structure, harmony, rhythm, mix-chain |
-| `.claude/commands/` | `/pull`, `/push`, `/device`, `/log`, `/song` |
+| `.claude/commands/` | `/pull`, `/push`, `/device`, `/sample`, `/gear`, `/log`, `/song` |
 | `templates/song/` | The documents a track repo starts with |
 | `templates/track-repo/` | The `CLAUDE.md` written into a new track repo |
 | `CLAUDE.md` | Conventions and method, loaded at the start of every session here |

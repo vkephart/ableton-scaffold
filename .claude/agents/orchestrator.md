@@ -34,6 +34,7 @@ and every specialist works better knowing it.
 | Chord progression, melodic parts, voice-leading | harmony |
 | Drum programming, groove, rhythmic texture | rhythm |
 | Device parameters, mix chain, plugin config | mix-chain |
+| What to play or record a part with, and its hardware settings | mix-chain, starting from `/gear` |
 | Ableton MIDI write | AbletonMCP tools directly |
 
 When a request spans two domains, name the boundary before delegating. A "make the chorus

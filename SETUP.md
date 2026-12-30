@@ -281,6 +281,29 @@ After cloning a track repo on another machine, rebuild its symlinks:
 
 ---
 
+### Gear library
+
+Optional. A private repo of your own that says what you own and how you have used it, so
+that an agent suggests from your gear and a chain that worked can be found again.
+
+Clone it beside the songs. `bin/new-song` knows it by its layout, whatever it is called:
+
+```
+<gear library>/
+  data/gear.json      what you own
+  data/setups/        signal chains with their settings, one file each
+  scripts/atlas.py    answers: list, show <name>, genre <name>
+```
+
+If it is somewhere else, pass `--gear DIR` or `export GEAR_LIBRARY=DIR`. A song made before
+the library existed is connected by running `bin/new-song <song-name>` again: it adds the
+link and an empty `gear.md`, and leaves every file you have written alone. Its `CLAUDE.md`
+is one of those, so copy "The gear library" into it from `templates/track-repo/CLAUDE.md`.
+
+Keep it private, and keep serial numbers out of it. This repo never refers to what is in it.
+
+---
+
 ## 8. Outboard synths
 
 A hardware synth has two routes from the bridge, and a third thing that is not a route.

@@ -11,6 +11,7 @@
 #   bin/new-song <song-name>
 #   bin/new-song <song-name> --songs-dir /path/to/songs/root
 #   bin/new-song <song-name> --relink          # re-wire an existing repo, touch nothing else
+#   bin/new-song <song-name> --gear DIR        # use this gear library (optional, see SETUP.md)
 #
 # Safe to re-run. It never overwrites a file you have edited: hand-written documents are
 # created only when missing, and the symlinks are rebuilt every time.
@@ -21,20 +22,22 @@ SCAFFOLD="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 song=""
 songs_dir="${ABLETON_SONGS_DIR:-}"
+gear_dir="${GEAR_LIBRARY:-}"
 relink_only=0
 
 while [ $# -gt 0 ]; do
     case "$1" in
         --songs-dir) songs_dir="${2:-}"; shift 2 ;;
+        --gear)      gear_dir="${2:-}"; shift 2 ;;
         --relink)    relink_only=1; shift ;;
-        -h|--help)   sed -n '2,20p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        -h|--help)   sed -n '2,19p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
         -*)          echo "Unknown option: $1" >&2; exit 2 ;;
         *)           song="$1"; shift ;;
     esac
 done
 
 if [ -z "$song" ]; then
-    echo "Usage: bin/new-song <song-name> [--songs-dir DIR] [--relink]" >&2
+    echo "Usage: bin/new-song <song-name> [--songs-dir DIR] [--gear DIR] [--relink]" >&2
     exit 2
 fi
 
@@ -59,8 +62,36 @@ case "$target" in
         exit 1 ;;
 esac
 
+# The gear library is optional: a private repo of what the user owns and the setups they
+# have used. It is known by its layout and not by a name, so it can be called anything.
+is_gear_library() {
+    [ -f "$1/data/gear.json" ] && [ -d "$1/data/setups" ] && [ -f "$1/scripts/atlas.py" ]
+}
+
+if [ -n "$gear_dir" ]; then
+    # Named outright, so a wrong path is an error and not a reason to look elsewhere.
+    if ! is_gear_library "$gear_dir"; then
+        echo "ERROR: not a gear library: $gear_dir" >&2
+        echo "  Expected data/gear.json, data/setups/ and scripts/atlas.py in it." >&2
+        exit 1
+    fi
+    gear_dir="$(cd "$gear_dir" && pwd)"
+else
+    for d in "$songs_dir"/*/ "$(dirname "$SCAFFOLD")"/*/; do
+        is_gear_library "$d" || continue
+        d="$(cd "$d" && pwd -P)"     # one spelling per folder, whichever way it was reached
+        if [ -n "$gear_dir" ] && [ "$d" != "$gear_dir" ]; then
+            echo "ERROR: more than one gear library: $gear_dir and $d" >&2
+            echo "  Say which with --gear, or export GEAR_LIBRARY." >&2
+            exit 1
+        fi
+        gear_dir="$d"
+    done
+fi
+
 echo "Scaffold: $SCAFFOLD"
 echo "Track repo: $target"
+echo "Gear library: ${gear_dir:-none found (optional)}"
 echo
 
 # ---------------------------------------------------------------------------
@@ -167,6 +198,11 @@ done
 
 # The bridge scripts are run by path, so record where they are for the session.
 ln -sfn "$SCAFFOLD" "$target/.claude/scaffold"
+
+# The gear library, when there is one. An old link goes first, so a library that has moved
+# or gone does not leave one pointing nowhere.
+if [ -L "$target/.claude/gear" ]; then rm "$target/.claude/gear"; fi
+if [ -n "$gear_dir" ]; then ln -s "$gear_dir" "$target/.claude/gear"; fi
 
 echo
 if [ "$relink_only" -eq 1 ]; then
