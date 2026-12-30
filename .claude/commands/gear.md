@@ -35,7 +35,9 @@ Only when the user says a chain is worth keeping.
 
 1. Take the settings from the song's `gear.md`, `returns.md` and `log.md`. Ask for what is
    missing, or list it as not written down. Never fill in a knob from what is usual.
-2. Follow the library's own `CLAUDE.md` for the format, and run its check.
+2. Fetch the library first and bring it up to date: another session may have pushed to it,
+   and its steps may have changed. Then follow its own `CLAUDE.md` for the format, and run
+   its check.
 3. Replace the chain in the song's `gear.md` with the setup's id and what this song does
    differently.
 4. Commit both repos.
