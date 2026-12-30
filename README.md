@@ -79,10 +79,11 @@ export ABLETON_SONGS_DIR=~/music-studio
 | Path | What |
 |---|---|
 | `bin/new-song` | Create or re-wire a track repo |
+| `bin/session-repos` | Say which of a song's repos are not committed, pushed or up to date |
 | `bridge/` | Scripts talking to AbletonOSC and AbletonMCP: pull, push, device parameters |
 | `abletonosc-ext/` | Two AbletonOSC handler modules stock does not ship: arrangement clip notes, return tracks |
 | `.claude/agents/` | orchestrator, structure, harmony, rhythm, mix-chain |
-| `.claude/commands/` | `/pull`, `/push`, `/device`, `/sample`, `/gear`, `/log`, `/song` |
+| `.claude/commands/` | `/pull`, `/push`, `/device`, `/sample`, `/gear`, `/log`, `/song`, `/start`, `/finish` |
 | `templates/song/` | The documents a track repo starts with |
 | `templates/track-repo/` | The `CLAUDE.md` written into a new track repo |
 | `CLAUDE.md` | Conventions and method, loaded at the start of every session here |

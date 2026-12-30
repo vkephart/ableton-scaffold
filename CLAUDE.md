@@ -85,6 +85,9 @@ here as a lesson about the model.
 
 ## Starting a session
 
+In a track repo, `/start` does this, after getting the latest of the song, this repo and the
+gear library.
+
 1. Ask which song, or read it from context.
 2. Read that song's `brief.md`, `structure.md` and `log.md` before anything else.
 3. Read `harmony.md` and `lyrics.md` when the session touches those areas.
@@ -102,6 +105,8 @@ while looking like a cut. Model the filter on the measured spectrum and report t
 
 ## Ending a session
 
+In a track repo, `/finish` does this.
+
 1. Append the `/log` entry: what changed, what was decided, what is still open.
 2. Flag anything newly contradictory into the song's `conflicts.md`.
 3. Ask what was learned that is not about this song: a tool limit, a plugin's behaviour, a
@@ -110,8 +115,9 @@ while looking like a cut. Model the filter on the measured spectrum and report t
    `bridge/README.md`, install and rig facts in `SETUP.md`, handler notes in
    `abletonosc-ext/README.md`. Strip the song out of it first: no track names, no lyrics,
    no clip or file names. This repo is public and the song is not.
-4. Commit and push the track repo. If the scaffold changed, commit and push it too. Check
-   that local and remote match before calling the session closed.
+4. Commit and push the track repo. If the scaffold or the gear library changed, commit and
+   push it too. Check that local and remote match before calling the session closed:
+   `bin/session-repos`, run from the track repo, says so for all three.
 
 A commit that is never pushed is not a backup, and a lesson left in one song's log is not
 method. On one project, a month of sessions closed on local commits only, and everything
@@ -327,6 +333,8 @@ mistakes. Ask before correcting anything that reads as a deviation.
 
 | Command | What it does |
 |---|---|
+| `/start` | Get the latest of the song, the scaffold and the gear library, then say where things stand |
+| `/finish` | Write the log and the gear page, then commit and push every repo that changed |
 | `/pull` | Sync Ableton arrangement into the song folder (tracks, clips, devices, tempo) |
 | `/push <part-file>` | Write notes from a part file into an Ableton Session clip |
 | `/device <track> <device> <param> [value]` | Read or set a device parameter by name |
@@ -373,6 +381,7 @@ and the extra handlers they need are in `abletonosc-ext/`.
 ## Repo layout
 
 ```
+bin/                new-song, session-repos and setup scripts
 bridge/             Python scripts talking to AbletonOSC and AbletonMCP
 abletonosc-ext/     AbletonOSC handler modules stock does not ship
 .claude/agents/     specialist agent definitions
